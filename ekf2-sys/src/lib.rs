@@ -34,23 +34,15 @@
 //!
 //! # Memory
 //!
-//! `ekf2_create_heap` uses the Rust global allocator through the exported
-//! `ekf2_rust_alloc` callbacks. `ekf2_create_heap_with_allocator` accepts an
-//! explicit callback table instead. C++ stores that table in the EKF object
-//! and uses it for all dynamic storage owned by the object.
+//! `ekf2_create_heap_with_allocator` takes an [`EkfAllocator`] callback table.
+//! C++ stores that table in the EKF object and uses it for the object itself
+//! and for all dynamic storage it owns. This crate does not allocate.
 
 #![no_std]
 #![allow(non_upper_case_globals)]
 #![allow(non_camel_case_types)]
 #![allow(non_snake_case)]
 #![allow(clippy::all)]
-
-extern crate alloc;
-
-use alloc::alloc::{
-    alloc as rust_alloc, alloc_zeroed as rust_alloc_zeroed, dealloc as rust_dealloc,
-};
-use core::alloc::Layout;
 
 // Generated bindings from ekf2_wrapper.h
 #[doc(hidden)]
@@ -65,35 +57,6 @@ pub use generated::*;
 
 #[cfg(all(target_os = "none", feature = "c-stubs"))]
 mod stubs;
-
-/// C ABI allocator shim used by C++ glue code.
-#[no_mangle]
-pub unsafe extern "C" fn ekf2_rust_alloc(size: usize, align: usize) -> *mut u8 {
-    match Layout::from_size_align(size, align) {
-        Ok(layout) => unsafe { rust_alloc(layout) },
-        Err(_) => core::ptr::null_mut(),
-    }
-}
-
-/// C ABI zeroed allocator shim used by C++ glue code.
-#[no_mangle]
-pub unsafe extern "C" fn ekf2_rust_alloc_zeroed(size: usize, align: usize) -> *mut u8 {
-    match Layout::from_size_align(size, align) {
-        Ok(layout) => unsafe { rust_alloc_zeroed(layout) },
-        Err(_) => core::ptr::null_mut(),
-    }
-}
-
-/// C ABI deallocator shim used by C++ glue code.
-#[no_mangle]
-pub unsafe extern "C" fn ekf2_rust_dealloc(ptr: *mut u8, size: usize, align: usize) {
-    if ptr.is_null() {
-        return;
-    }
-    if let Ok(layout) = Layout::from_size_align(size, align) {
-        unsafe { rust_dealloc(ptr, layout) };
-    }
-}
 
 /// Active primary height sensor reference.
 ///

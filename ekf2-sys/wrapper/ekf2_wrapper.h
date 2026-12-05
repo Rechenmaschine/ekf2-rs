@@ -7,10 +7,10 @@
  *
  * Lifetime contract
  * -----------------
- *   1. ekf2_create_heap[_with_allocator]() — allocates + constructs Ekf
- *   2. ekf2_init(ekf_ptr, timestamp)       — allocates filter buffers
+ *   1. ekf2_create_heap_with_allocator(allocator) — allocates + constructs Ekf
+ *   2. ekf2_init(ekf_ptr, timestamp)              — allocates filter buffers
  *   3. ... normal operation ...
- *   4. ekf2_destroy_heap(ekf_ptr)          — calls ~Ekf() + frees object memory
+ *   4. ekf2_destroy_heap(ekf_ptr)                 — calls ~Ekf() + frees object memory
  *
  * All functions taking `void* self` or `const void* self` expect a pointer
  * obtained from step 1. Sensor input requires step 2 to have succeeded.
@@ -245,14 +245,6 @@ typedef struct {
  * ========================================================================= */
 
 /**
- * Allocate and construct an Ekf object on the C++ heap using the default
- * resource, which is backed by the Rust global allocator.
- *
- * @return Pointer to a constructed object, or NULL on allocation failure.
- */
-void* ekf2_create_heap(void);
-
-/**
  * Allocate and construct an Ekf using the supplied per-instance resource.
  * The resource is copied into the C++ object and used by all of its owned
  * dynamic storage, including buffers created lazily during operation.
@@ -260,7 +252,7 @@ void* ekf2_create_heap(void);
 void* ekf2_create_heap_with_allocator(EkfAllocator allocator);
 
 /**
- * Destruct and free an Ekf object created by either heap-creation function.
+ * Destruct and free an Ekf object created by ekf2_create_heap_with_allocator().
  */
 void ekf2_destroy_heap(void* self);
 
