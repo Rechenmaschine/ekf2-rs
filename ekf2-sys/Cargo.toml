@@ -9,7 +9,6 @@ include = [
     "THIRD_PARTY_NOTICES.md",
     "build.rs",
     "src/**",
-    "tests/**",
     "wrapper/**",
     "vendor/PX4-Autopilot/LICENSE",
     "vendor/PX4-Autopilot/README.md",

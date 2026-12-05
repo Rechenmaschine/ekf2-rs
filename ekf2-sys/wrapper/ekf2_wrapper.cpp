@@ -10,7 +10,6 @@
 
 #include "ekf2_wrapper.h"
 #include "ekf2_memory.hpp"
-#include <new>
 #include <cstring>   // memcpy
 
 // PX4 EKF headers (from vendor/)
@@ -172,16 +171,6 @@ static_assert(sizeof(EkfBiasEstimatorStatus) == sizeof(BiasEstimator::status),
 
 // ── Lifecycle ─────────────────────────────────────────────────────────────
 
-extern "C" size_t ekf2_sizeof()
-{
-    return sizeof(Ekf);
-}
-
-extern "C" size_t ekf2_alignof()
-{
-    return alignof(Ekf);
-}
-
 extern "C" void* ekf2_create_heap()
 {
     return ekf2_create_heap_with_allocator(default_allocator());
@@ -204,24 +193,6 @@ extern "C" void ekf2_destroy_heap(void* self)
     memory.destroy(as_ekf(self));
 }
 
-extern "C" void* ekf2_create(void* ekf_buf, size_t ekf_buf_size)
-{
-    return ekf2_create_with_allocator(ekf_buf, ekf_buf_size, default_allocator());
-}
-
-extern "C" void* ekf2_create_with_allocator(void* ekf_buf, size_t ekf_buf_size,
-                                               EkfAllocator allocator)
-{
-    if (ekf_buf_size < sizeof(Ekf)) {
-        return nullptr;
-    }
-    return allocator.allocate != nullptr
-           && allocator.allocate_zeroed != nullptr
-           && allocator.deallocate != nullptr
-        ? ::new (ekf_buf) Ekf(allocator)
-        : nullptr;
-}
-
 extern "C" bool ekf2_init(void* self, uint64_t timestamp_us)
 {
     return as_ekf(self)->init(timestamp_us);
@@ -230,11 +201,6 @@ extern "C" bool ekf2_init(void* self, uint64_t timestamp_us)
 extern "C" bool ekf2_update(void* self)
 {
     return as_ekf(self)->update();
-}
-
-extern "C" void ekf2_destroy(void* self)
-{
-    as_ekf(self)->~Ekf();
 }
 
 // ── IMU (always present) ──────────────────────────────────────────────────

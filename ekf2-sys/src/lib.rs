@@ -38,9 +38,6 @@
 //! `ekf2_rust_alloc` callbacks. `ekf2_create_heap_with_allocator` accepts an
 //! explicit callback table instead. C++ stores that table in the EKF object
 //! and uses it for all dynamic storage owned by the object.
-//!
-//! The `ekf2_create` variants place the EKF object in caller-provided storage;
-//! its internal dynamic storage still uses the selected callback table.
 
 #![no_std]
 #![allow(non_upper_case_globals)]
