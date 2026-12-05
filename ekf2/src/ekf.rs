@@ -73,7 +73,7 @@ impl Ekf<'static, Global> {
 
 impl<'a, A: Allocator> Drop for Ekf<'a, A> {
     fn drop(&mut self) {
-        unsafe { ffi::ekf2_destroy_heap(self.ptr.as_ptr()) };
+        unsafe { ffi::ekf2_destroy(self.ptr.as_ptr()) };
     }
 }
 
@@ -93,7 +93,7 @@ impl<'a, A: Allocator> Ekf<'a, A> {
     /// first IMU sample establishes the filter's initial timestamp.
     pub fn with_config_in(config: EkfConfig, allocator: &'a A) -> Result<Self, EkfError> {
         let raw_allocator = crate::allocator::raw(allocator);
-        let ptr = unsafe { ffi::ekf2_create_heap_with_allocator(raw_allocator) };
+        let ptr = unsafe { ffi::ekf2_create(raw_allocator) };
         if ptr.is_null() {
             return Err(EkfError::AllocFailed);
         }

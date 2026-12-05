@@ -7,10 +7,10 @@
  *
  * Lifetime contract
  * -----------------
- *   1. ekf2_create_heap_with_allocator(allocator) — allocates + constructs Ekf
- *   2. ekf2_init(ekf_ptr, timestamp)              — allocates filter buffers
+ *   1. ekf2_create(allocator)         — allocates + constructs Ekf
+ *   2. ekf2_init(ekf_ptr, timestamp)  — allocates filter buffers
  *   3. ... normal operation ...
- *   4. ekf2_destroy_heap(ekf_ptr)                 — calls ~Ekf() + frees object memory
+ *   4. ekf2_destroy(ekf_ptr)          — calls ~Ekf() + frees object memory
  *
  * All functions taking `void* self` or `const void* self` expect a pointer
  * obtained from step 1. Sensor input requires step 2 to have succeeded.
@@ -245,16 +245,21 @@ typedef struct {
  * ========================================================================= */
 
 /**
- * Allocate and construct an Ekf using the supplied per-instance resource.
- * The resource is copied into the C++ object and used by all of its owned
- * dynamic storage, including buffers created lazily during operation.
+ * Allocate and construct an Ekf using the supplied allocator.
+ *
+ * The callback table is copied into the object and used for the object itself
+ * and all of its owned dynamic storage, including buffers created lazily
+ * during operation. `allocator.context` must stay valid until ekf2_destroy().
+ *
+ * @return Pointer to a constructed object, or NULL if a callback is missing
+ *         or allocation fails.
  */
-void* ekf2_create_heap_with_allocator(EkfAllocator allocator);
+void* ekf2_create(EkfAllocator allocator);
 
 /**
- * Destruct and free an Ekf object created by ekf2_create_heap_with_allocator().
+ * Destruct and free an Ekf object created by ekf2_create().
  */
-void ekf2_destroy_heap(void* self);
+void ekf2_destroy(void* self);
 
 /**
  * Initialise a constructed filter before calling ekf2_update().

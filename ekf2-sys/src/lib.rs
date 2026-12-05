@@ -34,7 +34,7 @@
 //!
 //! # Memory
 //!
-//! `ekf2_create_heap_with_allocator` takes an [`EkfAllocator`] callback table.
+//! `ekf2_create` takes an [`EkfAllocator`] callback table.
 //! C++ stores that table in the EKF object and uses it for the object itself
 //! and for all dynamic storage it owns. This crate does not allocate.
 

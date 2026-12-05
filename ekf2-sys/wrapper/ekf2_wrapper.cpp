@@ -140,13 +140,13 @@ static_assert(sizeof(EkfBiasEstimatorStatus) == sizeof(BiasEstimator::status),
 
 // ── Lifecycle ─────────────────────────────────────────────────────────────
 
-extern "C" void* ekf2_create_heap_with_allocator(EkfAllocator allocator)
+extern "C" void* ekf2_create(EkfAllocator allocator)
 {
     EkfMemory memory(allocator);
     return memory.valid() ? memory.create<Ekf>(allocator) : nullptr;
 }
 
-extern "C" void ekf2_destroy_heap(void* self)
+extern "C" void ekf2_destroy(void* self)
 {
     if (!self) {
         return;
