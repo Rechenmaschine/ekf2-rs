@@ -19,22 +19,6 @@ unsafe extern "C" fn allocate<A: Allocator>(
     }
 }
 
-unsafe extern "C" fn allocate_zeroed<A: Allocator>(
-    context: *mut c_void,
-    size: usize,
-    align: usize,
-) -> *mut c_void {
-    let allocator = unsafe { &*context.cast::<A>() };
-    let Ok(layout) = Layout::from_size_align(size, align) else {
-        return core::ptr::null_mut();
-    };
-
-    match allocator.allocate_zeroed(layout) {
-        Ok(block) => block.cast::<u8>().as_ptr().cast(),
-        Err(_) => core::ptr::null_mut(),
-    }
-}
-
 unsafe extern "C" fn deallocate<A: Allocator>(
     context: *mut c_void,
     ptr: *mut c_void,
@@ -56,7 +40,6 @@ pub(crate) fn raw<A: Allocator>(allocator: &A) -> ffi::EkfAllocator {
     ffi::EkfAllocator {
         context: allocator as *const A as *mut c_void,
         allocate: Some(allocate::<A>),
-        allocate_zeroed: Some(allocate_zeroed::<A>),
         deallocate: Some(deallocate::<A>),
     }
 }

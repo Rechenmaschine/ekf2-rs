@@ -1,6 +1,6 @@
 use allocator_api2::alloc::{AllocError, Allocator, Layout};
 use ekf2::{types::ImuSample, types::SystemFlagUpdate, Ekf};
-use std::alloc::{alloc, alloc_zeroed, dealloc};
+use std::alloc::{alloc, dealloc};
 use std::ptr::NonNull;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
@@ -16,16 +16,6 @@ unsafe impl Allocator for CountingAllocator {
         }
 
         let ptr = NonNull::new(unsafe { alloc(layout) }).ok_or(AllocError)?;
-        self.allocations.fetch_add(1, Ordering::Relaxed);
-        Ok(NonNull::slice_from_raw_parts(ptr, layout.size()))
-    }
-
-    fn allocate_zeroed(&self, layout: Layout) -> Result<NonNull<[u8]>, AllocError> {
-        if layout.size() == 0 {
-            return Ok(NonNull::slice_from_raw_parts(NonNull::dangling(), 0));
-        }
-
-        let ptr = NonNull::new(unsafe { alloc_zeroed(layout) }).ok_or(AllocError)?;
         self.allocations.fetch_add(1, Ordering::Relaxed);
         Ok(NonNull::slice_from_raw_parts(ptr, layout.size()))
     }
