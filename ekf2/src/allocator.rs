@@ -1,4 +1,4 @@
-use allocator_api2::alloc::{Allocator, Layout};
+use core::alloc::{Allocator, Layout};
 use core::ffi::c_void;
 use core::ptr::NonNull;
 use ekf2_sys as ffi;

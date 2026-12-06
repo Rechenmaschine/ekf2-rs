@@ -36,9 +36,10 @@
 //! # Memory model
 //!
 //! [`Ekf::new`] creates the heap-owned C++ object using Rust's global
-//! allocator. [`Ekf::new_in`] and [`Ekf::with_config_in`] accept any `allocator-api2`
-//! allocator. The selected allocator is passed to C++ as per-instance callbacks
-//! and is used for the object and all of its owned dynamic storage.
+//! allocator. [`Ekf::new_in`] and [`Ekf::with_config_in`] accept any
+//! [`Allocator`](core::alloc::Allocator). The selected allocator is passed to
+//! C++ as per-instance callbacks and is used for the object and all of its
+//! owned dynamic storage.
 //!
 //! # no_std
 //!
@@ -47,6 +48,8 @@
 
 #![no_std]
 #![deny(unsafe_op_in_unsafe_fn)]
+
+extern crate alloc;
 
 mod allocator;
 pub mod ekf;

@@ -1,6 +1,5 @@
-use allocator_api2::alloc::{AllocError, Allocator, Layout};
 use ekf2::{types::ImuSample, types::SystemFlagUpdate, Ekf};
-use std::alloc::{alloc, dealloc};
+use std::alloc::{alloc, dealloc, AllocError, Allocator, Layout};
 use std::ptr::NonNull;
 use std::sync::atomic::{AtomicUsize, Ordering};
 

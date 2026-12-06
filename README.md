@@ -8,7 +8,7 @@ This workspace consists of two crates:
 - `ekf2`: safe Rust wrapper API
 
 Note that `ekf2` requires an allocator. Any allocator implementing the
-[`allocator_api2::alloc::Allocator`](https://docs.rs/allocator-api2/latest/allocator_api2/alloc/trait.Allocator.html)
+[`core::alloc::Allocator`](https://doc.rust-lang.org/core/alloc/trait.Allocator.html)
 trait may be used. By default, `Ekf::new()` uses Rust's global allocator.
 
 ## Minimal usage
@@ -95,7 +95,7 @@ Further targets should also work, but are untested.
 The EKF2 C++ code has been modified to route all EKF-owned dynamic allocations
 through allocator callbacks provided by Rust. `Ekf::new()` uses the global
 allocator, and `Ekf::new_in()` accepts any
-[`allocator_api2::alloc::Allocator`](https://docs.rs/allocator-api2/latest/allocator_api2/alloc/trait.Allocator.html).
+[`core::alloc::Allocator`](https://doc.rust-lang.org/core/alloc/trait.Allocator.html).
 
 ## License
 

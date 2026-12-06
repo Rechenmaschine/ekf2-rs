@@ -1,6 +1,7 @@
 //! Heap-allocated PX4 EKF2 filter handle.
 
-use allocator_api2::alloc::{Allocator, Global};
+use alloc::alloc::Global;
+use core::alloc::Allocator;
 use core::marker::PhantomData;
 use core::ptr::NonNull;
 use ekf2_sys as ffi;
@@ -34,10 +35,10 @@ impl Default for EkfConfig {
 ///
 /// [`Self::new`] uses Rust's [`Global`] allocator and applies [`EkfConfig::default`].
 /// [`Self::with_config`] selects the initial timing configuration explicitly.
-/// The `_in` variants can instead bind the instance to any `allocator-api2`
-/// allocator. The allocator is borrowed for the lifetime of this handle, while
-/// C++ stores an erased callback table and uses it for every owned allocation,
-/// including buffers allocated lazily during operation.
+/// The `_in` variants can instead bind the instance to any [`Allocator`]. The
+/// allocator is borrowed for the lifetime of this handle, while C++ stores an
+/// erased callback table and uses it for every owned allocation, including
+/// buffers allocated lazily during operation.
 ///
 /// # Example
 ///
