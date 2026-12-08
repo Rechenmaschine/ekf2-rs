@@ -7,7 +7,7 @@ This workspace consists of two crates:
 - `ekf2-sys`: raw `unsafe` FFI bindings to vendored PX4 EKF2 C++
 - `ekf2`: safe Rust wrapper API
 
-Note that `ekf2` requires an allocator. Any allocator implementing the
+Requires Rust 1.100 or newer. Note that `ekf2` requires an allocator. Any allocator implementing the
 [`core::alloc::Allocator`](https://doc.rust-lang.org/core/alloc/trait.Allocator.html)
 trait may be used. By default, `Ekf::new()` uses Rust's global allocator.
 

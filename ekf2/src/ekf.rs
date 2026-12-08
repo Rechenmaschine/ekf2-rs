@@ -30,8 +30,8 @@ impl Default for EkfConfig {
 
 /// A heap-allocated PX4 EKF2 filter instance.
 ///
-/// The C++ `Ekf` object is allocated and owned by `ekf2-sys` on the C++
-/// heap. `Drop` calls the C++ destructor and frees object memory.
+/// The C++ `Ekf` object lives in memory from the handle's allocator. `Drop`
+/// calls the C++ destructor and returns all memory to that allocator.
 ///
 /// [`Self::new`] uses Rust's [`Global`] allocator and applies [`EkfConfig::default`].
 /// [`Self::with_config`] selects the initial timing configuration explicitly.
