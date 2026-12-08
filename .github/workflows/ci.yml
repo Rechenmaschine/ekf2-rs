@@ -21,8 +21,6 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-        with:
-          submodules: true
 
       - name: Install system dependencies
         run: |
@@ -49,15 +47,13 @@ jobs:
       - name: Run workspace tests
         run: cargo test --workspace --all-features
 
-  test-packaged:
-    name: Test packaged crates
+  package-sys:
+    name: Package ekf2-sys
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-        with:
-          submodules: true
 
       - name: Install system dependencies
         run: |
@@ -73,8 +69,8 @@ jobs:
           shared-key: ci-packaged
           save-if: ${{ github.ref == 'refs/heads/main' }}
 
-      - name: Test packaged ekf2-sys
-        run: ./scripts/ci/test-packaged-ekf2-sys.sh
+      - name: Package and verify ekf2-sys
+        run: cargo package -p ekf2-sys
 
   build-targets:
     name: Build (${{ matrix.target }})
@@ -90,8 +86,6 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-        with:
-          submodules: true
 
       - name: Install system dependencies
         run: |
