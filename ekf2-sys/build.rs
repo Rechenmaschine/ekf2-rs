@@ -253,6 +253,9 @@ fn generate_bindings(
         .allowlist_function("ekf2_.*")
         .allowlist_type("Ekf.*")
         .derive_default(true)
+        // Inputs get no Default: an all-zero value disagrees with PX4's own
+        // initialisers (e.g. `in_air`, EV frames) and is never a valid input.
+        .no_default("Ekf.*Sample|EkfSystemFlagUpdate|EkfAllocator")
         .derive_copy(true)
         .derive_debug(true)
         .parse_callbacks(Box::new(bindgen::CargoCallbacks::new()))

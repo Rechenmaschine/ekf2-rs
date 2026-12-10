@@ -44,10 +44,7 @@ fn cpp_storage_uses_the_allocator_bound_to_each_instance() {
 
     // System flags use a ring buffer created lazily on first use.
     let imu = ImuSample::new(10_000, [0.0; 3], [0.0, 0.0, -0.0981], 0.01, 0.01);
-    let flags = SystemFlagUpdate {
-        time_us: 10_000,
-        ..SystemFlagUpdate::default()
-    };
+    let flags = SystemFlagUpdate::new(10_000);
     ekf_a.set_imu_data(&imu);
     ekf_a.set_system_flag_data(&flags);
     ekf_b.set_imu_data(&imu);
