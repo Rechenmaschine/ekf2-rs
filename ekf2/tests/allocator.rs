@@ -1,5 +1,6 @@
-use ekf2::{types::ImuSample, types::SystemFlagUpdate, Ekf};
+use ekf2::{types::ImuSample, types::SystemFlagUpdate, Ekf, EkfError};
 use std::alloc::{alloc, dealloc, AllocError, Allocator, Layout};
+use std::cell::Cell;
 use std::ptr::NonNull;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
@@ -41,8 +42,7 @@ fn cpp_storage_uses_the_allocator_bound_to_each_instance() {
     let a_allocations_after_init = allocator_a.allocations.load(Ordering::Relaxed);
     let b_allocations_after_init = allocator_b.allocations.load(Ordering::Relaxed);
 
-    // This forces a lazily-created C++ ring buffer as well as the buffers
-    // constructed during Ekf initialization.
+    // System flags use a ring buffer created lazily on first use.
     let imu = ImuSample::new(10_000, [0.0; 3], [0.0, 0.0, -0.0981], 0.01, 0.01);
     let flags = SystemFlagUpdate {
         time_us: 10_000,
@@ -76,4 +76,63 @@ fn cpp_storage_uses_the_allocator_bound_to_each_instance() {
         allocator_b.deallocations.load(Ordering::Relaxed),
         "instance B must return every C++ allocation to allocator B"
     );
+}
+
+/// Allocator that fails once `budget` allocations have been made.
+struct BudgetAllocator {
+    budget: Cell<usize>,
+    live: Cell<usize>,
+}
+
+impl BudgetAllocator {
+    fn new(budget: usize) -> Self {
+        Self {
+            budget: Cell::new(budget),
+            live: Cell::new(0),
+        }
+    }
+}
+
+unsafe impl Allocator for BudgetAllocator {
+    fn allocate(&self, layout: Layout) -> Result<NonNull<[u8]>, AllocError> {
+        if self.budget.get() == 0 {
+            return Err(AllocError);
+        }
+        let ptr = NonNull::new(unsafe { alloc(layout) }).ok_or(AllocError)?;
+        self.budget.set(self.budget.get() - 1);
+        self.live.set(self.live.get() + 1);
+        Ok(NonNull::slice_from_raw_parts(ptr, layout.size()))
+    }
+
+    unsafe fn deallocate(&self, ptr: NonNull<u8>, layout: Layout) {
+        self.live.set(self.live.get() - 1);
+        unsafe { dealloc(ptr.as_ptr(), layout) };
+    }
+}
+
+#[test]
+fn construction_reports_every_allocation_failure() {
+    let unlimited = BudgetAllocator::new(usize::MAX);
+    drop(Ekf::new_in(&unlimited).expect("construction should succeed"));
+    let needed = usize::MAX - unlimited.budget.get();
+    assert!(
+        needed > 1,
+        "construction should allocate the filter buffers"
+    );
+
+    for budget in 0..needed {
+        let allocator = BudgetAllocator::new(budget);
+        let result = Ekf::new_in(&allocator);
+        assert!(
+            matches!(result, Err(EkfError::AllocFailed)),
+            "budget {budget} of {needed} must fail construction"
+        );
+        assert_eq!(allocator.live.get(), 0, "budget {budget} leaked memory");
+    }
+
+    let allocator = BudgetAllocator::new(needed);
+    let mut ekf = Ekf::new_in(&allocator).expect("exact budget should succeed");
+    let imu = ImuSample::new(10_000, [0.0; 3], [0.0, 0.0, -0.0981], 0.01, 0.01);
+    ekf.set_imu_data(&imu);
+    let _ = ekf.update();
 }
