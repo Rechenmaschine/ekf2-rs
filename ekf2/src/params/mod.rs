@@ -180,8 +180,6 @@ bitflags::bitflags! {
         const VPOS    = 1 << 1;
         const VEL     = 1 << 2;
         const YAW     = 1 << 3;
-        /// PX4 default (`HPOS | VEL`).
-        const DEFAULT = Self::HPOS.bits() | Self::VEL.bits();
     }
 }
 
@@ -213,8 +211,6 @@ bitflags::bitflags! {
         const GYRO_BIAS     = 1 << 0;
         const ACCEL_BIAS    = 1 << 1;
         const GRAVITY_VECTOR = 1 << 2;
-        /// PX4 default (`GYRO_BIAS | ACCEL_BIAS`).
-        const DEFAULT = Self::GYRO_BIAS.bits() | Self::ACCEL_BIAS.bits();
     }
 }
 
