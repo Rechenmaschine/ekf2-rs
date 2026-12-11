@@ -43,7 +43,7 @@ logging = ["ekf2-sys/logging"]
 
 [dependencies]
 bitflags = "2"
-ekf2-sys = { version = "0.1.0", path = "../ekf2-sys", default-features = false }
+ekf2-sys = { version = "0.2.0", path = "../ekf2-sys", default-features = false }
 
 [dev-dependencies]
 static_cell = "2"
