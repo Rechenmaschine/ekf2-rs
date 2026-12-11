@@ -116,6 +116,10 @@ fn feature_enabled(feature: &str) -> bool {
     env::var_os(format!("CARGO_FEATURE_{feature}")).is_some()
 }
 
+fn is_bare_metal() -> bool {
+    env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("none")
+}
+
 /// Returns `path`, panicking if the vendored file is missing.
 fn vendored(path: PathBuf) -> PathBuf {
     assert!(
@@ -206,7 +210,7 @@ fn compile_cpp(
         build.define("MODULE_NAME", "\"ekf2_rs\"");
     }
 
-    if env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("none") {
+    if is_bare_metal() {
         build
             // Disable C assert() to avoid pulling hosted libc assert runtime.
             .define("NDEBUG", None)
@@ -242,7 +246,11 @@ fn generate_bindings(
                 .iter()
                 .map(|dir| format!("-I{}", dir.display())),
         )
-        .chain(defines.iter().map(|define| format!("-D{define}=1")));
+        .chain(defines.iter().map(|define| format!("-D{define}=1")))
+        // The header only needs freestanding headers (stdint.h, stddef.h,
+        // stdbool.h). Without this, clang defers to the target's libc headers,
+        // and newer newlib/libclang combinations then lack the stdint types.
+        .chain(is_bare_metal().then(|| "-ffreestanding".to_owned()));
 
     bindgen::Builder::default()
         .header(wrapper_dir.join("ekf2_wrapper.h").to_str().unwrap())
