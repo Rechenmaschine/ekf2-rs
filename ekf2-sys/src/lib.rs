@@ -177,6 +177,10 @@ impl EkfGnssSample {
     ///
     /// `pdop` is the position dilution of precision reported by the GNSS
     /// receiver and is compared against the EKF GNSS PDOP threshold.
+    ///
+    /// The sample carries no dual-antenna yaw: `yaw` and `yaw_acc` are NaN,
+    /// which PX4 treats as "not available", and `yaw_offset` is 0. To use GNSS
+    /// yaw, set `yaw`, `yaw_acc` and `yaw_offset` on the returned sample.
     #[inline]
     #[allow(clippy::too_many_arguments)]
     pub fn new(
