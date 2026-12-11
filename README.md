@@ -11,7 +11,26 @@ Requires Rust 1.100 or newer. Note that `ekf2` requires an allocator. Any alloca
 [`core::alloc::Allocator`](https://doc.rust-lang.org/core/alloc/trait.Allocator.html)
 trait may be used. By default, `Ekf::new()` uses Rust's global allocator.
 
-## Minimal usage
+## Usage
+
+Add `ekf2` to your `Cargo.toml`:
+
+```toml
+[dependencies]
+ekf2 = "0.2"
+```
+
+Sensors beyond the defaults are enabled through [features](#feature-flags), for example:
+
+```toml
+[dependencies]
+ekf2 = { version = "0.2", features = ["airspeed", "range-finder"] }
+```
+
+Building compiles the vendored PX4 C++ sources, so a C++ compiler for the target and
+`libclang` (for bindgen) must be installed.
+
+## Example
 
 ```rust
 use ekf2::{Ekf, EkfError, types::ImuSample};
