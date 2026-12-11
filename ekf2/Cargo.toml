@@ -1,5 +1,6 @@
 [package]
 authors.workspace = true
+categories = ["embedded", "no-std", "science::robotics"]
 description = "Safe idiomatic Rust API for PX4 EKF2 navigation filter"
 documentation = "https://docs.rs/ekf2"
 edition.workspace = true
