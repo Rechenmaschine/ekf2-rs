@@ -7,22 +7,13 @@
  *
  * Lifetime contract
  * -----------------
- *   A) Heap-owned path (used by `ekf2` safe wrapper):
- *      1. ekf2_create_heap[_with_allocator]() — allocates + constructs Ekf
- *      2. ekf2_init(ekf_ptr, timestamp) — calls Ekf::init()
- *      3. ... normal operation ...
- *      4. ekf2_destroy_heap(ekf_ptr)    — calls ~Ekf() + frees object memory
+ *   1. ekf2_create(allocator)         — allocates + constructs Ekf
+ *   2. ekf2_init(ekf_ptr, timestamp)  — allocates filter buffers
+ *   3. ... normal operation ...
+ *   4. ekf2_destroy(ekf_ptr)          — calls ~Ekf() + frees object memory
  *
- *   B) Caller-buffer path (for low-level/manual integration):
- *      1. ekf2_create[_with_allocator](buf, sizeof_buf)
- *                                           — placement-new Ekf into caller buffer
- *      2. ekf2_init(ekf_ptr, timestamp) — calls Ekf::init()
- *      3. ... normal operation ...
- *      4. ekf2_destroy(ekf_ptr)         — calls ~Ekf() in-place (no free)
- *
- * All functions taking `void* self` expect a pointer obtained from step 1.
- * All functions taking `const void* self` require the object to be
- * initialised (step 2 complete).
+ * All functions taking `void* self` or `const void* self` expect a pointer
+ * obtained from step 1. Sensor input requires step 2 to have succeeded.
  */
 
 #pragma once
@@ -253,55 +244,29 @@ typedef struct {
  * Lifecycle
  * ========================================================================= */
 
-/** Size in bytes of the C++ Ekf object (for ekf_buf sizing). */
-size_t ekf2_sizeof(void);
-
-/** Required alignment in bytes of the C++ Ekf object. */
-size_t ekf2_alignof(void);
-
 /**
- * Allocate and construct an Ekf object on the C++ heap using the default
- * resource, which is backed by the Rust global allocator.
+ * Allocate and construct an Ekf using the supplied allocator.
  *
- * @return Pointer to a constructed object, or NULL on allocation failure.
- */
-void* ekf2_create_heap(void);
-
-/**
- * Allocate and construct an Ekf using the supplied per-instance resource.
- * The resource is copied into the C++ object and used by all of its owned
- * dynamic storage, including buffers created lazily during operation.
- */
-void* ekf2_create_heap_with_allocator(EkfAllocator allocator);
-
-/**
- * Destruct and free an Ekf object created by either heap-creation function.
- */
-void ekf2_destroy_heap(void* self);
-
-/**
- * Placement-new an Ekf object into the caller-supplied buffer.
+ * The callback table is copied into the object and used for the object itself
+ * and all of its owned dynamic storage, including buffers created lazily
+ * during operation. `allocator.context` must stay valid until ekf2_destroy().
  *
- * @param ekf_buf       Buffer of at least ekf2_sizeof() bytes.
- * @param ekf_buf_size  Size of ekf_buf (checked at runtime).
- * @return              Pointer to the constructed object (== ekf_buf), or
- *                      NULL if ekf_buf_size is too small.
+ * @return Pointer to a constructed object, or NULL if a callback is missing
+ *         or allocation fails.
  */
-void* ekf2_create(void* ekf_buf, size_t ekf_buf_size);
+void* ekf2_create(EkfAllocator allocator);
 
 /**
- * Placement-new an Ekf into caller storage using the supplied resource.
- * Internal dynamic storage uses the same resource.
+ * Destruct and free an Ekf object created by ekf2_create().
  */
-void* ekf2_create_with_allocator(void* ekf_buf, size_t ekf_buf_size,
-                                 EkfAllocator allocator);
+void ekf2_destroy(void* self);
 
 /**
  * Initialise a constructed filter before calling ekf2_update().
  *
- * @param self          Pointer from any create function.
+ * @param self          Pointer from a create function.
  * @param timestamp_us  Current system time [µs].
- * @return              true on success.
+ * @return              true on success, false if buffer allocation failed.
  */
 bool ekf2_init(void* self, uint64_t timestamp_us);
 
@@ -311,11 +276,6 @@ bool ekf2_init(void* self, uint64_t timestamp_us);
  * @return  true on success.
  */
 bool ekf2_update(void* self);
-
-/**
- * In-place destructor.  Calls ~Ekf() without freeing memory.
- */
-void ekf2_destroy(void* self);
 
 /* =========================================================================
  * Sensor inputs — always available (IMU is mandatory)

@@ -1,6 +1,7 @@
 //! Heap-allocated PX4 EKF2 filter handle.
 
-use allocator_api2::alloc::{Allocator, Global};
+use alloc::alloc::Global;
+use core::alloc::Allocator;
 use core::marker::PhantomData;
 use core::ptr::NonNull;
 use ekf2_sys as ffi;
@@ -10,34 +11,30 @@ use crate::params::{Params, ParamsMut};
 use crate::types::ImuSample;
 
 /// Initial timing configuration for an EKF2 filter.
+///
+/// These values size the filter's IMU and output buffers, which are allocated
+/// at construction. Changing them later through [`ParamsMut`] does not resize
+/// those buffers. Filters created without a config use PX4's parameter
+/// defaults.
 #[derive(Debug, Clone, Copy)]
 pub struct EkfConfig {
-    /// EKF prediction/update interval in microseconds.
+    /// EKF prediction/update interval in microseconds (`EKF2_PREDICT_US`).
     pub predict_interval_us: i32,
-    /// Maximum aiding-sensor delay in milliseconds.
+    /// Maximum aiding-sensor delay in milliseconds (`EKF2_DELAY_MAX`).
     pub delay_max_ms: f32,
-}
-
-impl Default for EkfConfig {
-    fn default() -> Self {
-        Self {
-            predict_interval_us: 10_000,
-            delay_max_ms: 110.0,
-        }
-    }
 }
 
 /// A heap-allocated PX4 EKF2 filter instance.
 ///
-/// The C++ `Ekf` object is allocated and owned by `ekf2-sys` on the C++
-/// heap. `Drop` calls the C++ destructor and frees object memory.
+/// The C++ `Ekf` object lives in memory from the handle's allocator. `Drop`
+/// calls the C++ destructor and returns all memory to that allocator.
 ///
-/// [`Self::new`] uses Rust's [`Global`] allocator and applies [`EkfConfig::default`].
+/// [`Self::new`] uses Rust's [`Global`] allocator and PX4's default timing.
 /// [`Self::with_config`] selects the initial timing configuration explicitly.
-/// The `_in` variants can instead bind the instance to any `allocator-api2`
-/// allocator. The allocator is borrowed for the lifetime of this handle, while
-/// C++ stores an erased callback table and uses it for every owned allocation,
-/// including buffers allocated lazily during operation.
+/// The `_in` variants can instead bind the instance to any [`Allocator`]. The
+/// allocator is borrowed for the lifetime of this handle, while C++ stores an
+/// erased callback table and uses it for every owned allocation, including
+/// buffers allocated lazily during operation.
 ///
 /// # Example
 ///
@@ -56,16 +53,12 @@ pub struct Ekf<'a, A: Allocator = Global> {
 }
 
 impl Ekf<'static, Global> {
-    /// Create a new EKF2 filter using Rust's global allocator and default configuration.
-    ///
-    /// The first IMU sample establishes the filter's initial timestamp.
+    /// Create a new EKF2 filter using Rust's global allocator and PX4's default timing.
     pub fn new() -> Result<Self, EkfError> {
         Self::new_in(&Global)
     }
 
     /// Create a new EKF2 filter using Rust's global allocator and `config`.
-    ///
-    /// The first IMU sample establishes the filter's initial timestamp.
     pub fn with_config(config: EkfConfig) -> Result<Self, EkfError> {
         Self::with_config_in(config, &Global)
     }
@@ -73,27 +66,40 @@ impl Ekf<'static, Global> {
 
 impl<'a, A: Allocator> Drop for Ekf<'a, A> {
     fn drop(&mut self) {
-        unsafe { ffi::ekf2_destroy_heap(self.ptr.as_ptr()) };
+        unsafe { ffi::ekf2_destroy(self.ptr.as_ptr()) };
     }
 }
 
 impl<'a, A: Allocator> Ekf<'a, A> {
-    /// Create a new EKF2 filter instance in `allocator` with default configuration.
+    /// Create a new EKF2 filter instance in `allocator` with PX4's default timing.
     ///
     /// The allocator remains borrowed for as long as the returned handle is
     /// alive. All C++ allocations owned by this EKF use this resource.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`EkfError::AllocFailed`] if the filter object or its IMU and
+    /// output buffers cannot be allocated.
     pub fn new_in(allocator: &'a A) -> Result<Self, EkfError> {
-        Self::with_config_in(EkfConfig::default(), allocator)
+        Self::create_in(None, allocator)
     }
 
     /// Create a new EKF2 filter instance in `allocator` with `config`.
     ///
     /// The allocator remains borrowed for as long as the returned handle is
-    /// alive. All C++ allocations owned by this EKF use this resource. The
-    /// first IMU sample establishes the filter's initial timestamp.
+    /// alive. All C++ allocations owned by this EKF use this resource.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`EkfError::AllocFailed`] if the filter object or its IMU and
+    /// output buffers cannot be allocated.
     pub fn with_config_in(config: EkfConfig, allocator: &'a A) -> Result<Self, EkfError> {
+        Self::create_in(Some(config), allocator)
+    }
+
+    fn create_in(config: Option<EkfConfig>, allocator: &'a A) -> Result<Self, EkfError> {
         let raw_allocator = crate::allocator::raw(allocator);
-        let ptr = unsafe { ffi::ekf2_create_heap_with_allocator(raw_allocator) };
+        let ptr = unsafe { ffi::ekf2_create(raw_allocator) };
         if ptr.is_null() {
             return Err(EkfError::AllocFailed);
         }
@@ -103,10 +109,17 @@ impl<'a, A: Allocator> Ekf<'a, A> {
             _allocator: PhantomData,
             _not_send_sync: PhantomData,
         };
-        {
+        if let Some(config) = config {
             let mut params = ekf.params_mut();
             params.set_predict_interval_us(config.predict_interval_us);
             params.set_delay_max_ms(config.delay_max_ms);
+        }
+
+        // Allocate the filter buffers now, sized by the timing parameters, so
+        // failure is reported here. PX4 would otherwise initialise lazily on the
+        // first IMU sample and carry on with unallocated buffers if that failed.
+        if !unsafe { ffi::ekf2_init(ekf.ptr(), 0) } {
+            return Err(EkfError::AllocFailed);
         }
 
         Ok(ekf)

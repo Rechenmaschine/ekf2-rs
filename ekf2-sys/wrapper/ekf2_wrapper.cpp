@@ -10,7 +10,6 @@
 
 #include "ekf2_wrapper.h"
 #include "ekf2_memory.hpp"
-#include <new>
 #include <cstring>   // memcpy
 
 // PX4 EKF headers (from vendor/)
@@ -24,37 +23,6 @@
 
 static inline Ekf* as_ekf(void* p)       { return static_cast<Ekf*>(p); }
 static inline const Ekf* as_ekf(const void* p) { return static_cast<const Ekf*>(p); }
-
-extern "C" {
-    uint8_t* ekf2_rust_alloc(size_t size, size_t align);
-    uint8_t* ekf2_rust_alloc_zeroed(size_t size, size_t align);
-    void ekf2_rust_dealloc(uint8_t* ptr, size_t size, size_t align);
-}
-
-static void* default_allocate(void*, size_t size, size_t align)
-{
-    return ekf2_rust_alloc(size, align);
-}
-
-static void* default_allocate_zeroed(void*, size_t size, size_t align)
-{
-    return ekf2_rust_alloc_zeroed(size, align);
-}
-
-static void default_deallocate(void*, void* ptr, size_t size, size_t align)
-{
-    ekf2_rust_dealloc(static_cast<uint8_t *>(ptr), size, align);
-}
-
-static EkfAllocator default_allocator()
-{
-    return EkfAllocator{
-        nullptr,
-        default_allocate,
-        default_allocate_zeroed,
-        default_deallocate,
-    };
-}
 
 #if defined(CONFIG_EKF2_OPTICAL_FLOW) || defined(CONFIG_EKF2_WIND)
 static inline void copy_vec2_to_array(const Vector2f &v, float out[2])
@@ -172,28 +140,13 @@ static_assert(sizeof(EkfBiasEstimatorStatus) == sizeof(BiasEstimator::status),
 
 // ── Lifecycle ─────────────────────────────────────────────────────────────
 
-extern "C" size_t ekf2_sizeof()
-{
-    return sizeof(Ekf);
-}
-
-extern "C" size_t ekf2_alignof()
-{
-    return alignof(Ekf);
-}
-
-extern "C" void* ekf2_create_heap()
-{
-    return ekf2_create_heap_with_allocator(default_allocator());
-}
-
-extern "C" void* ekf2_create_heap_with_allocator(EkfAllocator allocator)
+extern "C" void* ekf2_create(EkfAllocator allocator)
 {
     EkfMemory memory(allocator);
     return memory.valid() ? memory.create<Ekf>(allocator) : nullptr;
 }
 
-extern "C" void ekf2_destroy_heap(void* self)
+extern "C" void ekf2_destroy(void* self)
 {
     if (!self) {
         return;
@@ -204,24 +157,6 @@ extern "C" void ekf2_destroy_heap(void* self)
     memory.destroy(as_ekf(self));
 }
 
-extern "C" void* ekf2_create(void* ekf_buf, size_t ekf_buf_size)
-{
-    return ekf2_create_with_allocator(ekf_buf, ekf_buf_size, default_allocator());
-}
-
-extern "C" void* ekf2_create_with_allocator(void* ekf_buf, size_t ekf_buf_size,
-                                               EkfAllocator allocator)
-{
-    if (ekf_buf_size < sizeof(Ekf)) {
-        return nullptr;
-    }
-    return allocator.allocate != nullptr
-           && allocator.allocate_zeroed != nullptr
-           && allocator.deallocate != nullptr
-        ? ::new (ekf_buf) Ekf(allocator)
-        : nullptr;
-}
-
 extern "C" bool ekf2_init(void* self, uint64_t timestamp_us)
 {
     return as_ekf(self)->init(timestamp_us);
@@ -230,11 +165,6 @@ extern "C" bool ekf2_init(void* self, uint64_t timestamp_us)
 extern "C" bool ekf2_update(void* self)
 {
     return as_ekf(self)->update();
-}
-
-extern "C" void ekf2_destroy(void* self)
-{
-    as_ekf(self)->~Ekf();
 }
 
 // ── IMU (always present) ──────────────────────────────────────────────────

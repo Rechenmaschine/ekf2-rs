@@ -16,19 +16,12 @@ public:
 
     bool valid() const
     {
-        return _allocator.allocate != nullptr
-            && _allocator.allocate_zeroed != nullptr
-            && _allocator.deallocate != nullptr;
+        return _allocator.allocate != nullptr && _allocator.deallocate != nullptr;
     }
 
     void *allocate(std::size_t size, std::size_t align) const
     {
         return valid() ? _allocator.allocate(_allocator.context, size, align) : nullptr;
-    }
-
-    void *allocate_zeroed(std::size_t size, std::size_t align) const
-    {
-        return valid() ? _allocator.allocate_zeroed(_allocator.context, size, align) : nullptr;
     }
 
     void deallocate(void *ptr, std::size_t size, std::size_t align) const

@@ -20,7 +20,6 @@ typedef void (*EkfDeallocateFn)(void *context, void *ptr, size_t size, size_t al
 typedef struct EkfAllocator {
     void *context;
     EkfAllocateFn allocate;
-    EkfAllocateFn allocate_zeroed;
     EkfDeallocateFn deallocate;
 } EkfAllocator;
 

@@ -4,7 +4,8 @@
 //! C struct in `ekf2_wrapper.h` (validated by `static_assert` in the C++
 //! translation unit).
 //!
-//! All types implement `Copy` and `Default` for ergonomic initialisation.
+//! All types implement `Copy`. Build them with their `new` constructors, whose
+//! defaults for optional fields match PX4's.
 
 use ekf2_sys as ffi;
 
